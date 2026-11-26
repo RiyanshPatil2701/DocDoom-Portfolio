@@ -22,7 +22,9 @@
 
 - [About DocDoom](#about-docdoom)
 - [Why DocDoom](#why-docdoom)
+- [Engineering Highlights](#engineering-highlights)
 - [Screenshots](#screenshots)
+- [Video demonstrations](#video-demonstrations)
 - [Features and workflows](#features-and-workflows)
   - [Home](#home)
   - [Files](#files)
@@ -39,9 +41,10 @@
   - [Image metadata](#image-metadata)
 - [Technology stack](#technology-stack)
 - [Technology-to-feature mapping](#technology-to-feature-mapping)
-- [Architecture overview](#architecture-overview)
+- [Architecture & implementation](#architecture--implementation)
 - [Privacy and permissions](#privacy-and-permissions)
 - [Project information](#project-information)
+- [Source code availability](#source-code-availability)
 - [Third-party software](#third-party-software)
 - [Feedback and contact](#feedback-and-contact)
 - [About the developer](#about-the-developer)
@@ -49,17 +52,23 @@
 
 ## About DocDoom
 
-DocDoom is an Android document utility app that brings common file tasks together in one place. It is designed to help users work with PDFs, Word documents, images, and archives without repeatedly switching between separate websites or apps.
+DocDoom is an Android document utility app that brings common file tasks together in one place. I built it to help users work with PDFs, Word documents, images, and archives without repeatedly switching between separate websites or apps.
 
-The app includes tools to create, organize, convert, compress, personalize, and share documents. Its document workflows are designed to run locally on the Android device.
+The app brings together tools to create, organize, convert, compress, personalize, and share documents. I designed its document workflows to run locally on the Android device.
 
 ## Why DocDoom
 
-DocDoom started from a familiar everyday problem: simple document tasks often require finding a different website or app for each job. The goal of this project is to make those tasks easier to access through one straightforward Android app.
+DocDoom started from a problem I regularly faced: simple document tasks often meant finding a different website or app for each job. I wanted a straightforward Android app where I could handle these everyday tasks in one place, with fewer steps and without relying on online document-processing services.
+
+## Engineering Highlights
+
+- **Native image compression:** I built a C/C++ native compression layer using `libjpeg-turbo`, `libpng`, and `zlib`, compiled with Android NDK and CMake. This keeps image codec operations efficient while giving the native layer explicit control over allocations and buffer lifetimes.
+- **Fully offline document workflows:** I designed DocDoom to work 100% offline. The app does not request the Android `INTERNET` permission. Even `.docx` conversion happens locally: bundled renderer assets run inside a WebView through a JavaScript bridge, and Android's `PdfDocument` API creates the output PDF on-device.
+- **Document detection and capture:** I combined CameraX with OpenCV-based document edge detection to support live document framing, perspective-aware capture, and scan-to-PDF workflows.
 
 ## Screenshots
 
-The screenshots below are from the app. Workflow contact sheets are included as visual references for the feature walkthroughs.
+These screenshots show the app's current interface. Workflow contact sheets provide a quick visual walkthrough of the main document tools.
 
 ### Home
 
@@ -89,38 +98,51 @@ The screenshots below are from the app. Workflow contact sheets are included as 
   <img src="docs/screenshots/settings-appearance.png" alt="Settings screen showing appearance and storage settings" width="300">
 </p>
 
+## Video demonstrations
+
+I recorded these walkthroughs to show the main document workflows in action. Each recording opens the corresponding feature demo.
+
+| Feature | Demo |
+|---|---|
+| Images to PDF | [▶ Watch demo](docs/demos/01-images-to-pdf.mp4) |
+| Word document to PDF | [▶ Watch demo](docs/demos/02-word-to-pdf.mp4) |
+| Scan to PDF | [▶ Watch demo](docs/demos/03-scan-to-pdf.mp4) |
+| Merge PDF | [▶ Watch demo](docs/demos/04-merge-pdf.mp4) |
+| Split PDF | [▶ Watch demo](docs/demos/05-split-pdf.mp4) |
+| Compress | [▶ Watch demo](docs/demos/06-compress.mp4) |
+| Sign PDF | [▶ Watch demo](docs/demos/07-sign-pdf.mp4) |
+| Watermark PDF | [▶ Watch demo](docs/demos/08-watermark-pdf.mp4) |
+
 ## Features and workflows
 
-This section describes the user-facing flows visible in the supplied app screenshots and recordings. Exact implementation details are mapped to source files in the [Technology-to-feature mapping](#technology-to-feature-mapping) section.
+I organized DocDoom's main experience around Home, Files, and Tools, with dedicated workflows for individual document tasks. The technology mapping below connects each feature to the Android components and libraries I use.
 
 ### Home
 
-The Home screen provides a quick overview and shortcuts to frequently used actions.
+The Home screen gives users a quick overview and shortcuts to frequently used actions.
 
 - **Phone storage overview:** Displays used, available, and total device storage.
-- **Quick actions:** Provides shortcuts to commonly used tools, including Images to PDF, Merge PDF, Compress, and All tools.
+- **Quick actions:** Shortcuts to common tools, including Images to PDF, Merge PDF, Compress, and All tools.
 - **Recent documents:** Shows recently accessed or generated documents. Users can switch between grid and list layouts and open the full Files view.
 - **Favorites:** Keeps selected documents easy to find.
-- **Document menu:** Provides actions such as sharing, adding to favorites, and removing an item from the Recent list.
+- **Document menu:** Offers actions such as sharing, adding to favorites, and removing an item from the Recent list.
 
 ### Files
 
-The Files screen is the in-app document library for documents managed by DocDoom.
+The Files screen acts as the in-app document library for files managed by DocDoom.
 
 - **Filters:** Browse All, Recent, or Favorites.
 - **Search:** Find documents by name.
 - **Sorting:** Sort by newest first, oldest first, name A–Z, name Z–A, largest first, or smallest first.
-- **Grid and list layouts:** Change how documents are displayed.
+- **Grid and list layouts:** Switch how documents are displayed.
 - **Multi-selection:** Select one or more documents, or use Select all.
 - **Actions:** Share selected files or remove them from the app's document list.
 
 ### Tools
 
-The Tools screen groups the document utilities into categories and provides a search field to find a tool.
+I grouped the document utilities into categories and added search so users can find a tool quickly.
 
-The supplied screens show these groups and tools:
-
-| Group | Tools shown |
+| Group | Tools |
 |---|---|
 | Create & convert | Images to PDF, Doc to PDF, Scan to PDF |
 | Organize PDFs | Merge PDF, Split PDF |
@@ -131,13 +153,13 @@ The supplied screens show these groups and tools:
 Convert selected pictures into a single PDF document.
 
 1. Open **Images to PDF**.
-2. Choose images using the Android photo picker.
+2. Choose images using the Android Photo Picker.
 3. Review the selected images in the page list.
 4. Manage the selected pages, including removing unwanted images.
 5. Create the PDF.
 6. Review the generated PDF and save or share it.
 
-The image-to-PDF screen uses Android bitmap and PDF APIs to decode images, draw pages, and generate a PDF. The source also includes PDF validation and preview helpers.
+I use Android bitmap and PDF APIs to decode images, draw pages, and generate the PDF. The workflow also includes PDF validation and preview helpers.
 
 Workflow reference:
 
@@ -151,11 +173,11 @@ Convert a supported Word `.docx` document into PDF.
 
 1. Open **Doc to PDF**.
 2. Choose a Word document through the Android document picker.
-3. DocDoom loads and renders the document.
-4. The rendered pages are assembled into a PDF.
-5. The generated PDF is validated and made available for saving.
+3. I load and render the `.docx` locally in an Android WebView using the bundled renderer.
+4. The rendered pages are captured as images.
+5. I place those page images into an Android `PdfDocument` to create the output PDF, then let the user review and save it.
 
-**Implementation note:** The project packages the `silurus__ooxml` WebJar renderer assets and uses an Android WebView with a JavaScript bridge to render DOCX content. Android's `PdfDocument` API is used to create the resulting PDF from the rendered page output.
+**Why I use this approach:** I convert the rendered pages into images before assembling the PDF because I want to preserve the document's visual layout and formatting as closely as possible. This prioritizes visual consistency over a text-native PDF; the final result can still vary with the source document and renderer.
 
 Workflow reference:
 
@@ -172,9 +194,9 @@ Capture paper documents with the device camera and create a PDF.
 3. Capture document pages.
 4. Review the captured pages.
 5. Add more pages or manage the captured page list.
-6. Create the PDF and save it.
+6. Create and save the PDF.
 
-The scanner uses CameraX for camera capture. The project also includes an OpenCV-based document detector, while the scanner screen contains the capture, review, and PDF creation flow.
+I use CameraX for camera preview and capture, with OpenCV-based document detection to identify page boundaries and support perspective-aware scanning. The scanner workflow includes capture, review, and PDF creation.
 
 Workflow reference:
 
@@ -193,7 +215,7 @@ Combine multiple PDF files into one document.
 5. Start the merge operation.
 6. Preview and save or share the merged PDF.
 
-The merge operation is implemented in `PdfMergeEngine`, which uses PDFBox-Android's `PDFMergerUtility`.
+I implemented the merge operation in `PdfMergeEngine` using PDFBox-Android's `PDFMergerUtility`.
 
 Workflow reference:
 
@@ -208,10 +230,10 @@ Extract selected pages or split a PDF into individual page files.
 1. Open **Split PDF** and select a PDF.
 2. Review the page thumbnails and total page count.
 3. Select individual pages or enter a page range.
-4. Choose the extraction/splitting action.
+4. Choose the extraction or splitting action.
 5. Save the generated PDF file or files.
 
-The screen source contains separate flows for extracting selected pages and splitting every page into its own output file.
+I implemented separate flows for extracting selected pages and splitting every page into its own output file. Android `PdfRenderer` handles page rendering for the thumbnails.
 
 Workflow reference:
 
@@ -221,7 +243,7 @@ Workflow reference:
 
 ### Compress
 
-The Compress area offers separate workflows for PDFs, images, and files/documents.
+The Compress area brings together workflows for PDFs, images, archives, and Office documents.
 
 #### PDF compression
 
@@ -231,27 +253,24 @@ The Compress area offers separate workflows for PDFs, images, and files/document
 4. Start compression.
 5. Review the result and save or share the compressed PDF.
 
-The PDF compression engine uses PDFBox-Android to inspect and rewrite PDF content, including image resources.
+I use PDFBox-Android to inspect and rewrite PDF content, including image resources.
 
 #### Image compression
 
 1. Choose an image.
 2. Review the image information and preview.
-3. Choose an output format (the screen supports JPEG and WebP paths; PNG handling is also present in the implementation).
+3. Choose an output format (JPEG and WebP paths are supported; PNG handling is also included).
 4. Adjust the image quality.
 5. Compress and save the result.
 
-The implementation includes sampled bitmap decoding, image inspection, metadata handling, and native JPEG/PNG compression entry points.
+The image workflow includes sampled bitmap decoding, image inspection, metadata handling, and native JPEG/PNG compression through the C/C++ layer.
 
 #### File and document compression
 
-The app also includes separate screens for archive compression and Office document compression.
+I built separate workflows for archive compression and Office document compression.
 
 - **ZIP archive creation:** Select files or folders, choose a compression level, and create an archive. The ZIP engine includes AES encryption configuration.
-- **Office document compression:** The project includes an Office document compression engine that processes OOXML/ZIP-based document contents and optimizes embedded media.
-
-The exact controls and supported input formats should be confirmed against the current UI before adding more detailed user instructions.
-
+- **Office document compression:** Processes OOXML/ZIP-based document contents and optimizes embedded media.
 
 ### Sign PDF
 
@@ -264,29 +283,29 @@ Add a visible handwritten signature to a PDF.
 5. Adjust the signature's position and size.
 6. Apply the signature and save the resulting PDF.
 
-The implementation creates a signature bitmap and draws it into the PDF. This is a visual signature workflow; it is not described as a certificate-backed or cryptographically verified digital signature.
+I create a signature bitmap and draw it into the PDF. This is a **visual signature** workflow, not a certificate-backed or cryptographically verified digital signature.
 
 ### Watermark PDF
 
 Add a text or image watermark to a PDF.
 
-The watermark screen's implementation includes controls for watermark type, text/image content, placement, layer order, and page range. The user can configure the watermark, preview the first page, apply it, and save the resulting PDF.
+The watermark workflow includes controls for watermark type, text or image content, placement, layer order, and page range. Users can configure the watermark, preview the first page, apply it, and save the resulting PDF.
 
-The implementation models watermark settings including position, layer (above or behind page content), and watermark type.
+I model watermark settings such as position, layer (above or behind page content), and watermark type.
 
 ### PDF viewer
 
-The project includes an in-app PDF viewer screen. It also declares Android intent filters for opening and receiving PDF files from other apps, allowing DocDoom to be offered as a PDF-opening destination.
+DocDoom includes an in-app PDF viewer. I also added Android intent filters for opening and receiving PDF files from other apps, so DocDoom can appear as an available PDF-opening destination.
 
 ### Image metadata
 
-The project includes an image metadata inspection helper and a JPEG metadata helper. The latter includes a method for preserving safe metadata during image processing.
+DocDoom includes an image metadata inspector and a JPEG metadata helper. The helper also includes a method for preserving safe metadata during image processing.
 
 ## Technology stack
 
-The following technologies are confirmed by the supplied project files.
+I built DocDoom with Kotlin, Jetpack Compose, Android platform APIs, and dedicated libraries for document and image processing.
 
-| Technology | Where it is used |
+| Technology | Where I use it |
 |---|---|
 | Kotlin | Main application and feature implementation language |
 | Jetpack Compose | UI screens and composable interfaces |
@@ -299,7 +318,7 @@ The following technologies are confirmed by the supplied project files.
 | PDFBox-Android | PDF merging and PDF compression operations |
 | Android `PdfDocument` | Creating PDFs from images and rendered DOCX pages |
 | Android `PdfRenderer` | Rendering PDF pages for previews and page thumbnails |
-| Android WebView | Hosting the DOCX renderer |
+| Android WebView | Hosting the DOCX renderer locally |
 | `silurus__ooxml` WebJar | DOCX rendering assets packaged into the app |
 | Room | Local document database and DAO/repository layer |
 | DataStore Preferences | Local preference storage dependency |
@@ -307,16 +326,16 @@ The following technologies are confirmed by the supplied project files.
 | AndroidX DocumentFile | Working with document-tree and document-provider files |
 | AndroidX ExifInterface | Reading and handling image EXIF metadata |
 | Android NDK and CMake | Building the native image-processing component |
-| libjpeg-turbo, libpng, zlib | Native image codec/compression sources included in the C++ project |
-| Kotlin Coroutines | Background/suspending work in data engines |
+| libjpeg-turbo, libpng, zlib | Native image codec and compression libraries included in the C++ project |
+| Kotlin Coroutines | Background and suspending work in data engines |
 | FileProvider | Sharing app-generated files through content URIs |
 
 ### Technology-to-feature mapping
 
-| Feature | Main source files | Confirmed implementation technologies |
+| Feature | Main source files | Implementation technologies |
 |---|---|---|
 | Images to PDF | `presentation/tools/ImageToPdfScreen.kt` | Android bitmap APIs, `PdfDocument`, `PdfRenderer`, `FileProvider` |
-| Word to PDF | `presentation/tools/DocToPdfScreen.kt` | WebView, JavaScript bridge, OOXML WebJar renderer, `PdfDocument` |
+| Word to PDF | `presentation/tools/DocToPdfScreen.kt` | Local WebView rendering, JavaScript bridge, OOXML WebJar renderer, page-image capture, `PdfDocument` |
 | Scan to PDF | `presentation/tools/scanner/DocumentCameraScreen.kt` | CameraX, Android bitmap/PDF APIs |
 | Document edge detection | `presentation/tools/scanner/DocumentDetector.kt` | OpenCV |
 | Merge PDF | `presentation/tools/MergePdfScreen.kt`, `data/pdf/PdfMergeEngine.kt` | PDFBox-Android |
@@ -332,27 +351,25 @@ The following technologies are confirmed by the supplied project files.
 | Local document records | `data/database/DocDoomDatabase.kt`, `DocumentDao.kt`, `DocumentEntity.kt`, `DocumentRepository.kt` | Room |
 | Storage overview | `data/storage/StorageRepository.kt`, `ui/components/StorageOverviewCard.kt` | Android `StatFs` and MediaStore APIs |
 
-## Architecture overview
+## Architecture & implementation
 
-The complete Android Studio project and application source code are maintained in a private repository. This public repository is intended to document the product, demonstrate the implemented workflows, and explain the engineering approach without publishing the application's source code.
-
-At a high level, DocDoom is organized around:
+I structure DocDoom around a Compose presentation layer, local data and persistence, focused document-processing components, and Android platform integrations.
 
 - **Presentation layer:** Jetpack Compose screens for Home, Files, Settings, and individual document tools.
-- **Data and persistence layer:** local document records, preferences, storage information, and repositories.
-- **Document-processing layer:** focused engines/helpers for PDF operations, image processing, archive creation, and Office document handling.
-- **Android platform integration:** system document/photo pickers, CameraX capture, PDF rendering, and file sharing through content URIs.
-- **Native component:** C/C++ image-processing and codec components built with the Android NDK and CMake.
+- **Data and persistence layer:** Local document records, preferences, storage information, and repositories.
+- **Document-processing layer:** Focused engines and helpers for PDF operations, image processing, archive creation, and Office document handling.
+- **Android platform integration:** System document and photo pickers, CameraX capture, PDF rendering, and file sharing through content URIs.
+- **Native component:** C/C++ image-processing and codec components built with Android NDK and CMake.
 
-The technology-to-feature table above identifies the implementation areas and technologies used. The underlying source files are not included in this public showcase.
+I keep the complete Android Studio project and application source code in a private repository. This public repository documents the app, its workflows, and the engineering approach without publishing the full implementation.
 
 ## Privacy and permissions
 
-DocDoom is intended to process selected documents locally on the Android device. The supplied manifest does not declare the `INTERNET` permission.
+I built DocDoom to process documents locally on the Android device. The app is fully offline and its manifest does not request the Android `INTERNET` permission.
 
 The manifest declares:
 
-| Permission / feature | Purpose indicated by the project |
+| Permission / feature | Purpose |
 |---|---|
 | `CAMERA` | Capturing document pages in Scan to PDF |
 | `READ_EXTERNAL_STORAGE` (up to API 32) | Legacy media/storage access |
@@ -364,33 +381,28 @@ The manifest declares:
 
 Most file workflows use Android's system picker APIs, which let users choose the files they want to open. The scanner requests camera access for capture.
 
-**Release note:** Review the media permissions before publishing. The project contains a storage permission helper and MediaStore-based category-size queries; confirm whether the app still needs broad media permissions and remove any permission that is not required by the final functionality. The absence of `INTERNET` in this manifest is a useful source-level check, but the final merged release manifest should also be reviewed.
-
 ## Project information
-
-The values below describe the project snapshot used to prepare this showcase and may change as development continues.
-
 
 | Item | Value |
 |---|---|
 | App name | DocDoom |
 | Developer | Riyansh Patil |
-| Application ID | `com.example.docdoom` |
-| Version name in supplied project | `1.0` |
-| Version code in supplied project | `1` |
+| Application ID | `com.riyanshpatil.docdoom` (planned release ID) |
+| Version name | `1.0` |
+| Version code | `1` |
 | Minimum SDK | `28` |
 | Target SDK | `36` |
 | Compile SDK | `37` |
 
 ## Source code availability
 
-The complete application source code is kept in a private repository by the developer. This public repository intentionally contains product documentation and visual demonstrations rather than the full Android Studio project. No source code is being represented as publicly available here.
+The complete Android application source code is maintained in a private repository. This public repository contains the project documentation, screenshots, and visual workflow references; it does not contain the full Android Studio project or application source.
 
 ## Third-party software
 
-DocDoom uses third-party libraries and native components. Their respective authors and maintainers retain their rights, and each component is governed by its own license.
+DocDoom uses third-party libraries and native components. Their authors and maintainers retain their respective rights, and each component remains subject to its own license.
 
-Key direct dependencies visible in the supplied Gradle files include:
+Key dependencies include:
 
 - AndroidX and Jetpack Compose libraries
 - Room
@@ -404,7 +416,7 @@ Key direct dependencies visible in the supplied Gradle files include:
 - AndroidX ExifInterface
 - `silurus__ooxml` WebJar
 
-The native source tree also includes libjpeg-turbo, libpng, and zlib. Consult the license and notice files distributed with each dependency/source component for the applicable attribution and license terms. This README's list is a summary of key dependencies, not a replacement for the full license texts.
+The native source tree also includes libjpeg-turbo, libpng, and zlib. Refer to each dependency's license and notice files for the applicable attribution and license terms. This list summarizes key dependencies and does not replace their full license texts.
 
 ## Feedback and contact
 
@@ -422,12 +434,8 @@ When reporting a bug, please include:
 
 ## About the developer
 
-DocDoom is developed by **Riyansh Patil**, an independent developer and university student.
-
-The project began as an attempt to make everyday document tasks—such as compressing PDFs, converting files, preparing signature images, and organizing documents—simpler and less time-consuming.
+I'm **Riyansh Patil**, an independent developer and university student. I started DocDoom to make everyday document tasks—such as compressing PDFs, converting files, preparing signature images, and organizing documents—simpler and less time-consuming.
 
 ## License
 
-No open-source license for DocDoom itself was present in the supplied project archive. Unless the copyright holder adds a separate license, the original DocDoom source code and original assets are not granted an open-source reuse license by this README.
-
-This does not change the licenses or rights applicable to third-party libraries, native components, and assets included in or used by the project.
+All rights reserved. The DocDoom source code and brand assets are proprietary and maintained in a private repository. Third-party open-source dependencies remain under their respective licenses.
