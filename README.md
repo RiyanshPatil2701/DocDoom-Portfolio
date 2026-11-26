@@ -23,6 +23,7 @@
 - [About DocDoom](#about-docdoom)
 - [Why DocDoom](#why-docdoom)
 - [Engineering Highlights](#engineering-highlights)
+- [Development history and source code access](#development-history-and-source-code-access)
 - [Screenshots](#screenshots)
 - [Video demonstrations](#video-demonstrations)
 - [Features and workflows](#features-and-workflows)
@@ -65,6 +66,41 @@ DocDoom started from a problem I regularly faced: simple document tasks often me
 - **Native image compression:** I built a C/C++ native compression layer using `libjpeg-turbo`, `libpng`, and `zlib`, compiled with Android NDK and CMake. This keeps image codec operations efficient while giving the native layer explicit control over allocations and buffer lifetimes.
 - **Fully offline document workflows:** I designed DocDoom to work 100% offline. The app does not request the Android `INTERNET` permission. Even `.docx` conversion happens locally: bundled renderer assets run inside a WebView through a JavaScript bridge, and Android's `PdfDocument` API creates the output PDF on-device.
 - **Document detection and capture:** I combined CameraX with OpenCV-based document edge detection to support live document framing, perspective-aware capture, and scan-to-PDF workflows.
+
+## Development history and source code access
+
+I build DocDoom independently and keep the complete Android Studio project, application source code, and original development repository private. This is a deliberate choice: DocDoom is an ongoing product that I intend to maintain and potentially distribute, and I want to retain control over its implementation and brand assets. A public source repository is not required to publish an Android app on Google Play.
+
+I still want the engineering work to be reviewable. This portfolio therefore includes the app's architecture, technology-to-feature mapping, screenshots, eight recorded feature walkthroughs, and a summary of selected milestones from my development commit history. The original commit repository remains private, so its individual commit pages are not publicly browsable from this showcase.
+
+### Selected development milestones
+
+The entries below are selected directly from my development commit history. Short SHAs are included as references; the original repository and its full commit pages remain private.
+
+| Date | Short SHA | Commit message |
+|---|---|---|
+| Nov 1, 2026 | `5b04690` | Initial commit: DocDoom Android project |
+| Nov 1, 2026 | `780aa31` | Persist storage overview card preference |
+| Nov 2, 2026 | `d9f607e` | Complete document tools and adaptive image compression foundation |
+| Nov 6, 2026 | `4258c39` | Complete and stabilize Image and PDF compression |
+| Nov 8, 2026 | `c79bd8c` | feat: complete native PDF viewer with search and highlights |
+| Nov 11, 2026 | `68dc8bc` | Add working Scan to PDF feature, take images and create pdf on the go! |
+| Nov 11, 2026 | `d0795c3` | Add DOCX to PDF converter with polished UI, Also added Watermark Tool |
+| Nov 14, 2026 | `ade9363` | Sign Pdf feature implemented! |
+| Nov 14, 2026 | `b49f1ce` | Split PDF feature implemented, extract pages from a big pdf get a new extracted pdf |
+| Nov 21, 2026 | `d6af114` | Splash screen and app logo included |
+| Nov 21, 2026 | `53abc10` | minor updates and quality of life improvements |
+| Nov 22, 2026 | `9955d43` | Changes in UI and design |
+
+This timeline highlights how I built DocDoom incrementally: starting with the Android project and storage preferences, then adding document tools, compression, PDF viewing, scanning, conversion, signing, watermarking, and UI refinements. It is a selected summary, not a replacement for the private repository's full commit log. I can walk through the implementation choices and demonstrate the app during a technical discussion.
+
+<p align="center">
+  <img src="docs/screenshots/development-history.png" alt="GitHub commit history showing DocDoom development milestones from November 1 to November 22, 2026" width="900">
+</p>
+
+<p align="center">
+  <em>Commit history from my private DocDoom development repository. The repository and individual commit pages remain private.</em>
+</p>
 
 ## Screenshots
 
@@ -396,7 +432,7 @@ Most file workflows use Android's system picker APIs, which let users choose the
 
 ## Source code availability
 
-The complete Android application source code is maintained in a private repository. This public repository contains the project documentation, screenshots, and visual workflow references; it does not contain the full Android Studio project or application source.
+The full Android Studio project and application source code remain in my private development repository. I use this public repository to share the product, its technical approach, visual workflows, and selected development milestones without publishing the proprietary implementation.
 
 ## Third-party software
 
