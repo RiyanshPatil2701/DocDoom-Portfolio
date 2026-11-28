@@ -134,20 +134,70 @@ These screenshots show the app's current interface. Workflow contact sheets prov
   <img src="docs/screenshots/settings-appearance.png" alt="Settings screen showing appearance and storage settings" width="300">
 </p>
 
+### Compression examples
+
+These are in-app results from individual files processed on my device. They are examples of what the current compression workflows can achieve, not guaranteed results for every input.
+
+<p align="center">
+  <img src="docs/screenshots/compression-pdf-settings.jpg" alt="PDF compression screen with High compression selected for a 146.80 MB, 100-page document" width="300">
+  <img src="docs/screenshots/compression-pdf-result.jpg" alt="PDF compression result: 146.80 MB reduced to 5.18 MB, 96 percent smaller" width="300">
+  <img src="docs/screenshots/compression-image-result.jpg" alt="Image compression comparison: 13.41 MB image reduced to 533.1 KB in WebP at 60 percent quality" width="300">
+</p>
+
 ## Video demonstrations
 
-I recorded these walkthroughs to show the main document workflows in action. Each recording opens the corresponding feature demo.
+I recorded these walkthroughs to show the main document workflows in action. Each animated preview is a short, muted loop; click the preview or the link below it to open the full MP4 recording.
 
-| Feature | Demo |
-|---|---|
-| Images to PDF | [▶ Watch demo](docs/demos/01-images-to-pdf.mp4) |
-| Word document to PDF | [▶ Watch demo](docs/demos/02-word-to-pdf.mp4) |
-| Scan to PDF | [▶ Watch demo](docs/demos/03-scan-to-pdf.mp4) |
-| Merge PDF | [▶ Watch demo](docs/demos/04-merge-pdf.mp4) |
-| Split PDF | [▶ Watch demo](docs/demos/05-split-pdf.mp4) |
-| Compress | [▶ Watch demo](docs/demos/06-compress.mp4) |
-| Sign PDF | [▶ Watch demo](docs/demos/07-sign-pdf.mp4) |
-| Watermark PDF | [▶ Watch demo](docs/demos/08-watermark-pdf.mp4) |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Images to PDF</strong><br>
+      <a href="docs/demos/01-images-to-pdf.mp4"><img src="docs/demos/previews/images-to-pdf.gif" alt="Animated preview of selecting images for a PDF" width="190"></a><br>
+      <a href="docs/demos/01-images-to-pdf.mp4">Watch full MP4</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Word document to PDF</strong><br>
+      <a href="docs/demos/02-word-to-pdf.mp4"><img src="docs/demos/previews/word-to-pdf.gif" alt="Animated preview of local DOCX to PDF conversion" width="190"></a><br>
+      <a href="docs/demos/02-word-to-pdf.mp4">Watch full MP4</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Scan to PDF</strong><br>
+      <a href="docs/demos/03-scan-to-pdf.mp4"><img src="docs/demos/previews/scan-to-pdf.gif" alt="Animated preview of capturing and reviewing scan pages" width="190"></a><br>
+      <a href="docs/demos/03-scan-to-pdf.mp4">Watch full MP4</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Merge PDF</strong><br>
+      <a href="docs/demos/04-merge-pdf.mp4"><img src="docs/demos/previews/merge-pdf.gif" alt="Animated preview of a merged PDF preview" width="190"></a><br>
+      <a href="docs/demos/04-merge-pdf.mp4">Watch full MP4</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Split PDF</strong><br>
+      <a href="docs/demos/05-split-pdf.mp4"><img src="docs/demos/previews/split-pdf.gif" alt="Animated preview of selecting a PDF page range to extract" width="190"></a><br>
+      <a href="docs/demos/05-split-pdf.mp4">Watch full MP4</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Compress</strong><br>
+      <a href="docs/demos/06-compress.mp4"><img src="docs/demos/previews/compress.gif" alt="Animated preview of PDF compression settings and progress" width="190"></a><br>
+      <a href="docs/demos/06-compress.mp4">Watch full MP4</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Sign PDF</strong><br>
+      <a href="docs/demos/07-sign-pdf.mp4"><img src="docs/demos/previews/sign-pdf.gif" alt="Animated preview of drawing a signature for a PDF" width="190"></a><br>
+      <a href="docs/demos/07-sign-pdf.mp4">Watch full MP4</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Watermark PDF</strong><br>
+      <a href="docs/demos/08-watermark-pdf.mp4"><img src="docs/demos/previews/watermark-pdf.gif" alt="Animated preview of configuring a PDF watermark" width="190"></a><br>
+      <a href="docs/demos/08-watermark-pdf.mp4">Watch full MP4</a>
+    </td>
+  </tr>
+</table>
 
 ## Features and workflows
 
@@ -279,7 +329,18 @@ Workflow reference:
 
 ### Compress
 
-The Compress area brings together workflows for PDFs, images, archives, and Office documents.
+The Compress area brings together workflows for PDFs, images, archives, and Office documents. I keep the original input file untouched and create a separate compressed output.
+
+#### In-app compression examples
+
+The screenshots above show two individual results from the app:
+
+| Workflow | Input | Output | Result shown in the app | Settings / notes |
+|---|---:|---:|---|---|
+| PDF compression | 146.80 MB, 100 pages | 5.18 MB | 96% smaller; 141.62 MB saved | High compression selected. The screen states that text and page layout are not rasterized, and the original remains untouched. |
+| Image compression | 13.41 MB, 3840 × 2160 | 533.1 KB | 96.1% smaller; 12.89 MB saved | WebP output at 60% quality, with original and compressed previews shown side by side. |
+
+These are example outcomes from the specific files shown, not a promise of the same reduction for every PDF or image. Results depend on the source file, its contents, output format, and compression settings.
 
 #### PDF compression
 
