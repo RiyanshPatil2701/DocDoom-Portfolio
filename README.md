@@ -23,6 +23,9 @@
 - [About DocDoom](#about-docdoom)
 - [Why DocDoom](#why-docdoom)
 - [Engineering Highlights](#engineering-highlights)
+- [Selected Code Samples](#selected-code-samples)
+- [Current Development Status](#current-development-status)
+- [Compression Examples](#in-app-compression-examples)
 - [Development history and source code access](#development-history-and-source-code-access)
 - [Screenshots](#screenshots)
 - [Video demonstrations](#video-demonstrations)
@@ -63,9 +66,94 @@ DocDoom started from a problem I regularly faced: simple document tasks often me
 
 ## Engineering Highlights
 
-- **Native image compression:** I built a C/C++ native compression layer using `libjpeg-turbo`, `libpng`, and `zlib`, compiled with Android NDK and CMake. This keeps image codec operations efficient while giving the native layer explicit control over allocations and buffer lifetimes.
+- **Custom native image-compression layer:** I wrote the DocDoom C++/JNI integration and the custom PNG processing path, including quality-based RGB quantization, alpha-aware handling, decoded-memory limits, and cleanup on codec errors. The native layer uses the upstream `libjpeg-turbo`, `libpng`, and `zlib` libraries; those libraries themselves are third-party software. I build the native component with Android NDK and CMake.
 - **Fully offline document workflows:** I designed DocDoom to work 100% offline. The app does not request the Android `INTERNET` permission. Even `.docx` conversion happens locally: bundled renderer assets run inside a WebView through a JavaScript bridge, and Android's `PdfDocument` API creates the output PDF on-device.
-- **Document detection and capture:** I combined CameraX with OpenCV-based document edge detection to support live document framing, perspective-aware capture, and scan-to-PDF workflows.
+- **PDF compression safeguards:** I built a PDF optimization flow that replaces eligible embedded images, rebuilds the document to remove detached image streams left by replacements, and falls back to the original file if the optimized output would be larger.
+- **Camera-based scanning:** The current Scan to PDF workflow uses CameraX to capture images and lets users import, review, reorder, and remove pages before creating a PDF. Automatic edge detection and perspective correction were considered for the scanner but deferred from the early-release workflow.
+
+## Selected Code Samples
+
+I have included a few focused excerpts from my private application code so engineers can inspect the ideas behind some of DocDoom's harder implementation work without exposing the complete Android Studio project. These are selected excerpts, not standalone replacements for the full source files.
+
+| Sample | What it demonstrates | Sample file |
+|---|---|---|
+| **Native image compression (C++ / JNI)** | My custom PNG quality mapping, per-pixel processing, alpha handling, decoded-memory guard, and Kotlin-to-native entry points | [`native-image-compression.cpp`](docs/code-samples/native-image-compression.cpp) · [`NativeImageCompressor.kt`](docs/code-samples/NativeImageCompressor.kt) |
+| **PDF compression safeguards (Kotlin)** | Rebuilding optimized PDFs to discard detached streams, closing documents safely, and never returning a larger file as a successful compression result | [`pdf-compression-safeguards.kt`](docs/code-samples/pdf-compression-safeguards.kt) |
+| **Offline DOCX rendering pipeline (Kotlin)** | Bundled WebView assets, disabled network loads, JavaScript-to-Kotlin page export, and image-page assembly with `PdfDocument` | [`docx-rendering-pipeline.kt`](docs/code-samples/docx-rendering-pipeline.kt) |
+
+The custom JNI bridge, file handling, PNG quantization, PDF orchestration, and DOCX export flow are my application code. `libjpeg-turbo`, `libpng`, `zlib`, PDFBox-Android, AndroidX, and the other listed dependencies remain third-party components under their own licenses. I have not copied their implementation source into these samples.
+
+<details>
+<summary><strong>Preview: my native PNG quantization logic (C++)</strong></summary>
+
+```cpp
+static void docDoomQuantizePixels(
+        unsigned char* pixels, size_t count, int quality, int channels
+) {
+    const int q = std::clamp(quality, 20, 100);
+    const int bits = 3 + ((q - 20) * 5 + 40) / 80;
+    const int shift = 8 - std::clamp(bits, 3, 8);
+    if (shift == 0) return;
+
+    const unsigned char mask = static_cast<unsigned char>(0xFFu << shift);
+    const int halfStep = 1 << (shift - 1);
+
+    for (size_t i = 0; i < count; ++i) {
+        unsigned char* p = pixels + i * channels;
+        if (channels == 4 && p[3] == 0) {
+            p[0] = p[1] = p[2] = 0;
+            continue;
+        }
+        p[0] = static_cast<unsigned char>(std::min(255, (p[0] + halfStep) & mask));
+        p[1] = static_cast<unsigned char>(std::min(255, (p[1] + halfStep) & mask));
+        p[2] = static_cast<unsigned char>(std::min(255, (p[2] + halfStep) & mask));
+    }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Preview: PDF compression fallback (Kotlin)</strong></summary>
+
+```kotlin
+// Never return a larger file as a successful compression result.
+if (cleanOutput.length() < originalBytes) {
+    cleanOutput.copyTo(outputFile, overwrite = true)
+} else {
+    input.copyTo(outputFile, overwrite = true)
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Preview: offline DOCX renderer setup (Kotlin)</strong></summary>
+
+```kotlin
+view.settings.javaScriptEnabled = true
+view.settings.domStorageEnabled = false
+view.settings.allowFileAccess = false
+view.settings.allowContentAccess = false
+view.settings.blockNetworkLoads = true
+
+view.addJavascriptInterface(exportBridge, "AndroidBridge")
+view.loadUrl("https://appassets.androidplatform.net/assets/docx-export.html")
+```
+
+</details>
+
+### Native image compression
+
+This is the most involved code sample in the portfolio. The native layer is not just a call to a compressor: I handle the Kotlin/JNI boundary, input/output paths, codec error handling, PNG channel normalization, bounded decoded memory, pixel processing, and cleanup. The actual codec primitives are provided by the upstream libraries.
+
+### PDF and DOCX processing
+
+The PDF sample shows a defensive optimization decision: after replacing eligible image XObjects, I rebuild into a fresh PDF so detached streams do not remain in the saved file. The DOCX sample shows the local rendering pipeline. I render each page in a bundled WebView renderer, pass page images back through a JavaScript bridge, and assemble those images into a PDF. This aims to preserve visual layout; the result is image-based rather than text-native, so text selection/searchability is a trade-off.
+
+## Current Development Status
+
+DocDoom is an actively developed project. Its core document-management and PDF workflows are implemented and working. Some planned polish and features are still in progress; **Dark Mode is not implemented yet**. For the first scanner release, I kept the workflow focused on CameraX image capture, page management, and PDF creation. Automatic document edge detection and perspective correction were part of the plan but were deferred rather than shipped as active functionality.
 
 ## Development history and source code access
 
@@ -134,70 +222,20 @@ These screenshots show the app's current interface. Workflow contact sheets prov
   <img src="docs/screenshots/settings-appearance.png" alt="Settings screen showing appearance and storage settings" width="300">
 </p>
 
-### Compression examples
-
-These are in-app results from individual files processed on my device. They are examples of what the current compression workflows can achieve, not guaranteed results for every input.
-
-<p align="center">
-  <img src="docs/screenshots/compression-pdf-settings.jpg" alt="PDF compression screen with High compression selected for a 146.80 MB, 100-page document" width="300">
-  <img src="docs/screenshots/compression-pdf-result.jpg" alt="PDF compression result: 146.80 MB reduced to 5.18 MB, 96 percent smaller" width="300">
-  <img src="docs/screenshots/compression-image-result.jpg" alt="Image compression comparison: 13.41 MB image reduced to 533.1 KB in WebP at 60 percent quality" width="300">
-</p>
-
 ## Video demonstrations
 
-I recorded these walkthroughs to show the main document workflows in action. Each animated preview is a short, muted loop; click the preview or the link below it to open the full MP4 recording.
+I recorded these walkthroughs to show the main document workflows in action. Each recording opens the corresponding feature demo.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Images to PDF</strong><br>
-      <a href="docs/demos/01-images-to-pdf.mp4"><img src="docs/demos/previews/images-to-pdf.gif" alt="Animated preview of selecting images for a PDF" width="190"></a><br>
-      <a href="docs/demos/01-images-to-pdf.mp4">Watch full MP4</a>
-    </td>
-    <td width="50%" valign="top">
-      <strong>Word document to PDF</strong><br>
-      <a href="docs/demos/02-word-to-pdf.mp4"><img src="docs/demos/previews/word-to-pdf.gif" alt="Animated preview of local DOCX to PDF conversion" width="190"></a><br>
-      <a href="docs/demos/02-word-to-pdf.mp4">Watch full MP4</a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Scan to PDF</strong><br>
-      <a href="docs/demos/03-scan-to-pdf.mp4"><img src="docs/demos/previews/scan-to-pdf.gif" alt="Animated preview of capturing and reviewing scan pages" width="190"></a><br>
-      <a href="docs/demos/03-scan-to-pdf.mp4">Watch full MP4</a>
-    </td>
-    <td width="50%" valign="top">
-      <strong>Merge PDF</strong><br>
-      <a href="docs/demos/04-merge-pdf.mp4"><img src="docs/demos/previews/merge-pdf.gif" alt="Animated preview of a merged PDF preview" width="190"></a><br>
-      <a href="docs/demos/04-merge-pdf.mp4">Watch full MP4</a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Split PDF</strong><br>
-      <a href="docs/demos/05-split-pdf.mp4"><img src="docs/demos/previews/split-pdf.gif" alt="Animated preview of selecting a PDF page range to extract" width="190"></a><br>
-      <a href="docs/demos/05-split-pdf.mp4">Watch full MP4</a>
-    </td>
-    <td width="50%" valign="top">
-      <strong>Compress</strong><br>
-      <a href="docs/demos/06-compress.mp4"><img src="docs/demos/previews/compress.gif" alt="Animated preview of PDF compression settings and progress" width="190"></a><br>
-      <a href="docs/demos/06-compress.mp4">Watch full MP4</a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Sign PDF</strong><br>
-      <a href="docs/demos/07-sign-pdf.mp4"><img src="docs/demos/previews/sign-pdf.gif" alt="Animated preview of drawing a signature for a PDF" width="190"></a><br>
-      <a href="docs/demos/07-sign-pdf.mp4">Watch full MP4</a>
-    </td>
-    <td width="50%" valign="top">
-      <strong>Watermark PDF</strong><br>
-      <a href="docs/demos/08-watermark-pdf.mp4"><img src="docs/demos/previews/watermark-pdf.gif" alt="Animated preview of configuring a PDF watermark" width="190"></a><br>
-      <a href="docs/demos/08-watermark-pdf.mp4">Watch full MP4</a>
-    </td>
-  </tr>
-</table>
+| Feature | Demo |
+|---|---|
+| Images to PDF | [▶ Watch demo](docs/demos/01-images-to-pdf.mp4) |
+| Word document to PDF | [▶ Watch demo](docs/demos/02-word-to-pdf.mp4) |
+| Scan to PDF | [▶ Watch demo](docs/demos/03-scan-to-pdf.mp4) |
+| Merge PDF | [▶ Watch demo](docs/demos/04-merge-pdf.mp4) |
+| Split PDF | [▶ Watch demo](docs/demos/05-split-pdf.mp4) |
+| Compress | [▶ Watch demo](docs/demos/06-compress.mp4) |
+| Sign PDF | [▶ Watch demo](docs/demos/07-sign-pdf.mp4) |
+| Watermark PDF | [▶ Watch demo](docs/demos/08-watermark-pdf.mp4) |
 
 ## Features and workflows
 
@@ -282,7 +320,7 @@ Capture paper documents with the device camera and create a PDF.
 5. Add more pages or manage the captured page list.
 6. Create and save the PDF.
 
-I use CameraX for camera preview and capture, with OpenCV-based document detection to identify page boundaries and support perspective-aware scanning. The scanner workflow includes capture, review, and PDF creation.
+I use CameraX for camera preview and image capture. Users can also import images, review the page list, reorder or remove pages, and create a PDF with Android's `PdfDocument` API. Automatic OpenCV-based edge detection and perspective correction were considered for this feature but deferred from the early-release workflow; they are not active in the current Scan to PDF screen.
 
 Workflow reference:
 
@@ -329,18 +367,7 @@ Workflow reference:
 
 ### Compress
 
-The Compress area brings together workflows for PDFs, images, archives, and Office documents. I keep the original input file untouched and create a separate compressed output.
-
-#### In-app compression examples
-
-The screenshots above show two individual results from the app:
-
-| Workflow | Input | Output | Result shown in the app | Settings / notes |
-|---|---:|---:|---|---|
-| PDF compression | 146.80 MB, 100 pages | 5.18 MB | 96% smaller; 141.62 MB saved | High compression selected. The screen states that text and page layout are not rasterized, and the original remains untouched. |
-| Image compression | 13.41 MB, 3840 × 2160 | 533.1 KB | 96.1% smaller; 12.89 MB saved | WebP output at 60% quality, with original and compressed previews shown side by side. |
-
-These are example outcomes from the specific files shown, not a promise of the same reduction for every PDF or image. Results depend on the source file, its contents, output format, and compression settings.
+The Compress area brings together workflows for PDFs, images, archives, and Office documents.
 
 #### PDF compression
 
@@ -361,6 +388,23 @@ I use PDFBox-Android to inspect and rewrite PDF content, including image resourc
 5. Compress and save the result.
 
 The image workflow includes sampled bitmap decoding, image inspection, metadata handling, and native JPEG/PNG compression through the C/C++ layer.
+
+#### In-app compression examples
+
+These are results shown by DocDoom during actual in-app runs. They are individual examples, not guaranteed ratios; output depends on the input document, embedded images, and selected compression settings.
+
+**PDF example:** A 100-page PDF went from **146.80 MB to 5.18 MB**. DocDoom reported **96% smaller** and **141.62 MB saved**. The result screen also confirms that the original file remains untouched.
+
+<p align="center">
+  <img src="docs/screenshots/compression-pdf-settings.jpg" alt="DocDoom PDF compression settings with High level selected" width="320">
+  <img src="docs/screenshots/compression-pdf-result.jpg" alt="PDF compression result: 146.80 MB to 5.18 MB, 100 pages, original remains untouched" width="320">
+</p>
+
+**Image example:** A **3840 × 2160** image went from **13.41 MB to 533.1 KB** using **WebP at 60% quality**. DocDoom reported **96.1% smaller** and **12.89 MB saved**.
+
+<p align="center">
+  <img src="docs/screenshots/compression-image-result.jpg" alt="Image compression comparison: 13.41 MB original and 533.1 KB WebP result at 60 percent quality" width="360">
+</p>
 
 #### File and document compression
 
@@ -411,7 +455,7 @@ I built DocDoom with Kotlin, Jetpack Compose, Android platform APIs, and dedicat
 | Android Storage Access Framework | User-selected file access through document picker contracts |
 | Android Photo Picker | User-selected image access in the image-to-PDF flow |
 | CameraX | Camera preview and document page capture |
-| OpenCV | Document image detection and geometry analysis |
+| OpenCV | A standalone/deferred document-detection helper; not currently wired into the Scan to PDF workflow |
 | PDFBox-Android | PDF merging and PDF compression operations |
 | Android `PdfDocument` | Creating PDFs from images and rendered DOCX pages |
 | Android `PdfRenderer` | Rendering PDF pages for previews and page thumbnails |
@@ -434,7 +478,7 @@ I built DocDoom with Kotlin, Jetpack Compose, Android platform APIs, and dedicat
 | Images to PDF | `presentation/tools/ImageToPdfScreen.kt` | Android bitmap APIs, `PdfDocument`, `PdfRenderer`, `FileProvider` |
 | Word to PDF | `presentation/tools/DocToPdfScreen.kt` | Local WebView rendering, JavaScript bridge, OOXML WebJar renderer, page-image capture, `PdfDocument` |
 | Scan to PDF | `presentation/tools/scanner/DocumentCameraScreen.kt` | CameraX, Android bitmap/PDF APIs |
-| Document edge detection | `presentation/tools/scanner/DocumentDetector.kt` | OpenCV |
+| Deferred document-detection helper (not active in the current scanner flow) | `presentation/tools/scanner/DocumentDetector.kt` | OpenCV |
 | Merge PDF | `presentation/tools/MergePdfScreen.kt`, `data/pdf/PdfMergeEngine.kt` | PDFBox-Android |
 | Split PDF | `presentation/tools/SplitPdfScreen.kt` | Android `PdfRenderer` for page rendering; PDF page extraction logic in the screen |
 | Compress PDF | `presentation/tools/CompressPdfScreen.kt`, `data/pdf/PdfCompressionEngine.kt` | PDFBox-Android, Android PDF rendering APIs |
