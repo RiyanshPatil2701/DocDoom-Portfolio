@@ -5,7 +5,11 @@ Built with **Kotlin + Jetpack Compose**, with a custom **C++/JNI** layer for ima
 The core document workflows are implemented; the app is still in active development.
 **Source is private for now.**
 
-**Developer:** Riyansh Patil · **Feedback:** [docdoom.asktora@gmail.com](mailto:docdoom.asktora@gmail.com)
+**Developer:** Riyansh Patil · [GitHub](https://github.com/RiyanshPatil2701) · [LinkedIn](https://www.linkedin.com/in/riyansh-patil-726637285)
+
+Third-year B.Tech CSIT student at **Symbiosis University of Applied Sciences, Indore**. Focused on Android development with Kotlin and Jetpack Compose, and currently seeking software engineering internship opportunities.
+
+**Personal email:** [riyanshpatil889@gmail.com](mailto:riyanshpatil889@gmail.com) · **DocDoom feedback:** [docdoom.asktora@gmail.com](mailto:docdoom.asktora@gmail.com)
 
 ## Screenshots & demos
 
@@ -26,20 +30,19 @@ The core document workflows are implemented; the app is still in active developm
 | Sign PDF | ![Sign PDF](docs/demos/previews/sign-pdf.gif) | [MP4](docs/demos/07-sign-pdf.mp4) |
 | Watermark PDF | ![Watermark PDF](docs/demos/previews/watermark-pdf.gif) | [MP4](docs/demos/08-watermark-pdf.mp4) |
 
-**APK:** No public APK is available yet; this is an in-development project.
+**APK:** An APK will be added with the v1 release.
 
 ## Implemented workflows
 
-- **Home and Files:** recent documents, favorites, search, sorting, grid/list views, and multi-select file actions. The storage overview card on Home is provisional and is being reconsidered; it may be refined or removed.
-- **Images to PDF:** select pictures, review and arrange pages, then create a PDF.
-- **Word to PDF:** render `.docx` locally using bundled WebView assets, then assemble the rendered pages into a PDF.
-- **Scan to PDF:** use CameraX to capture pages, or import images; review, reorder, remove, and export them as a PDF.
-- **Merge PDF:** combine selected PDFs in a chosen order.
-- **Split PDF:** extract selected pages or create one PDF per page.
-- **Compression:** compress PDFs and images; separate workflows are also present for ZIP archives and Office documents.
-- **Sign PDF:** add a visible drawn or image-based signature. This is not a certificate-backed digital signature.
-- **Watermark PDF:** add text or image watermarks and configure placement and page range.
-- **PDF viewer:** open PDFs inside DocDoom and receive PDF files from other apps.
+- Home and Files show recent documents and favorites, with search, sorting, grid/list views, and multi-select actions.
+- Images to PDF turns selected pictures into a PDF after page review and reordering.
+- Word to PDF renders `.docx` locally with bundled WebView assets, then assembles the rendered pages into a PDF.
+- Scan to PDF captures pages with CameraX or imports images, then supports review, reordering, removal, and PDF export.
+- Merge PDF combines selected PDFs in the chosen order; Split PDF extracts selected pages or creates one PDF per page.
+- Compression handles PDFs and images, with separate workflows for ZIP archives and Office documents.
+- Sign PDF adds a visible drawn or image-based signature (not a certificate-backed digital signature).
+- Watermark PDF adds text or image marks with placement and page-range controls.
+- The built-in PDF viewer opens local PDFs and accepts PDF files shared from other apps.
 
 ## Engineering notes
 
@@ -49,9 +52,26 @@ The C++/JNI layer is custom application code. It handles Kotlin/JNI calls, input
 
 One practical issue was decoded image size. A compressed image file can expand substantially in memory after decoding, so the native PNG path checks the decoded pixel buffer against a **256 MiB limit** before processing. Oversized inputs are rejected cleanly rather than allowing an uncontrolled allocation.
 
+### In-app compression results
+
+These are results from two individual files processed in DocDoom, not guaranteed reductions for every input.
+
+| Workflow | Input | Output | Result shown in the app |
+|---|---:|---:|---|
+| PDF · 100 pages · High | 146.80 MB | **5.18 MB** | **96% smaller** · 141.62 MB saved |
+| Image · 3840 × 2160 · WebP at 60% | 13.41 MB | **533.1 KB** | **96.1% smaller** · 12.89 MB saved |
+
+<p align="center">
+  <img src="docs/screenshots/compression-pdf-settings.jpg" alt="PDF compression settings with High selected for a 100-page, 146.80 MB PDF" width="245">
+  <img src="docs/screenshots/compression-pdf-result.jpg" alt="PDF compression result: 146.80 MB reduced to 5.18 MB" width="245">
+  <img src="docs/screenshots/compression-image-result.jpg" alt="Image compression result: 3840 by 2160 image reduced from 13.41 MB to 533.1 KB as WebP at 60 percent quality" width="245">
+</p>
+
 ### PDF compression
 
-Replacing embedded images can leave detached PDF objects behind, so the optimized document is rebuilt into a fresh PDF before it is saved. Another safeguard came from a simple failure case: some PDFs become larger after recompression. When that happens, DocDoom copies the original file to the output instead of presenting a larger file as a successful compression result.
+For the 100-page example above, the **High** preset downsamples eligible embedded images to a maximum long edge of **848 px** and re-encodes them at **78% JPEG quality**. An image is replaced only when its encoded stream is smaller; text and vector objects are not rasterized by this step. Actual results depend on the source PDF.
+
+Replacing embedded images can leave detached PDF objects behind, so the optimized document is rebuilt into a fresh PDF before it is saved. Some PDFs become larger after recompression; in that case, DocDoom copies the original file to the output instead of presenting a larger file as a successful compression result.
 
 ### DOCX to PDF trade-off
 
@@ -96,17 +116,11 @@ The UI is built with Compose. Some screens keep their interaction state with Com
 
 The Split PDF extraction and page-splitting logic still lives in `SplitPdfScreen.kt`. Moving that work into a dedicated engine is a next refactor, rather than something already completed. Room stores local document records. CameraX, Android pickers, `PdfRenderer`, and `PdfDocument` handle the Android platform workflows.
 
-Core tools are implemented and being refined. Dark Mode is not implemented yet. The Home storage overview/dashboard card is also under review and may be simplified or removed before release.
+Core document workflows are implemented. Current work is focused on UI/UX polish, removing redundant elements, and fixing edge cases ahead of v1.
 
 ## Privacy and permissions
 
-DocDoom processes document workflows locally and does not declare the Android `INTERNET` permission.
-
-| Permission | Purpose / status |
-|---|---|
-| `CAMERA` | Intended to remain; used for Scan to PDF capture. |
-
-**Permission cleanup is in progress:** the current development manifest still contains legacy storage/media read permissions. I plan to remove them while reworking the Home storage overview. The intended final permission set is `CAMERA` only; DocDoom does not request `INTERNET`.
+DocDoom does not declare the `INTERNET` permission. `CAMERA` is used for Scan to PDF; legacy media-read entries are still present in the development manifest and are slated for cleanup.
 
 ## Technology
 
@@ -119,8 +133,6 @@ DocDoom processes document workflows locally and does not declare the Android `I
 - **Image compression:** Android bitmap APIs, Android NDK, CMake, custom C++/JNI integration, `libjpeg-turbo`, `libpng`, `zlib`
 - **Archives:** Zip4j
 
-## Contact and license
+## License
 
-Feedback: [docdoom.asktora@gmail.com](mailto:docdoom.asktora@gmail.com)
-
-All rights reserved. DocDoom's application source and brand assets are private for now; third-party dependencies remain under their respective licenses.
+All rights reserved. Third-party dependencies remain under their respective licenses.
